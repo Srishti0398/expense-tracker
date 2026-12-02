@@ -3,7 +3,7 @@
 An expense tracking app: a FastAPI REST backend with a simple web interface.
 Users can sign up, log in, record expenses, and see a monthly summary by category.
 
-**o:** 
+<!--**Demo:** -->
 
 <!-- screenshots 
 -->
