@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense Tracker</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#1d2433;--muted:#6b7488;--primary:#4f46e5;--danger:#dc2626;--border:#e3e7ef;--soft:#eef0ff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1320;--card:#181d2e;--text:#e8ebf5;--muted:#9aa3b8;--danger:#f87171;--border:#2a3148;--soft:#222845}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 14px}
+.muted{color:var(--muted);font-size:14px}
+input,button{font:inherit}
+input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
+input:focus{outline:2px solid var(--primary);border-color:transparent}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+button{cursor:pointer;border:0;border-radius:9px;padding:10px 16px}
+.btn{background:var(--primary);color:#fff;font-weight:600}
+.btn:hover{opacity:.9}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.link{background:none;color:var(--primary);padding:4px 8px;font-size:14px}
+.link.del{color:var(--danger)}
+.hidden{display:none!important}
+.err{color:var(--danger);font-size:14px;min-height:20px;margin:8px 0 0}
+/* auth */
+#auth{max-width:380px;margin:8vh auto 0}
+.brand{text-align:center;margin-bottom:18px}
+.brand .logo{font-size:40px}
+.tabs{display:flex;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:16px}
+.tabs button{flex:1;background:none;color:var(--muted);font-weight:600}
+.tabs button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.field{margin-bottom:12px}
+/* app */
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.top input{width:auto}
+.stats{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.stat{flex:1;min-width:140px;background:var(--soft);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:24px;margin-top:2px}
+.bar{margin:10px 0}
+.bar .row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.bar .track{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar .fill{height:100%;background:var(--primary);border-radius:99px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.item:first-of-type{border-top:0}
+.item .info{flex:1;min-width:0}
+.item .info div:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;background:var(--soft);color:var(--primary);font-size:12px;padding:2px 8px;border-radius:99px;margin-right:6px}
+.amt{font-weight:700;white-space:nowrap}
+.empty{text-align:center;padding:24px 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOGIN / REGISTER -->
+  <section id="auth">
+    <div class="brand"><div class="logo">💸</div><h1>Expense Tracker</h1><p class="muted">Know where your money goes.</p></div>
+    <div class="card">
+      <div class="tabs">
+        <button id="tabLogin" class="on" type="button">Log in</button>
+        <button id="tabReg" type="button">Create account</button>
+      </div>
+      <form id="authForm">
+        <div class="field"><label>Username</label><input id="u" autocomplete="username" required minlength="3"></div>
+        <div class="field"><label>Password</label><input id="p" type="password" autocomplete="current-password" required minlength="6"></div>
+        <button class="btn" style="width:100%" id="authBtn">Log in</button>
+        <p class="err" id="authErr"></p>
+      </form>
+      <p class="muted" id="hint" style="margin:8px 0 0">Username: 3+ characters. Password: 6+ characters.</p>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="app" class="hidden">
+    <header>
+      <h1>💸 Expense Tracker</h1>
+      <div><span class="muted" id="who"></span> <button class="ghost" id="logout">Log out</button></div>
+    </header>
+
+    <div class="card">
+      <div class="top">
+        <h2 style="margin:0">Monthly summary</h2>
+        <input type="month" id="month">
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="muted">Total spent</span><b id="total">₹0</b></div>
+        <div class="stat"><span class="muted">Expenses</span><b id="count">0</b></div>
+      </div>
+      <div id="bars"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">Add an expense</h2>
+      <form id="expForm">
+        <div class="form">
+          <div><label>What for?</label><input id="title" placeholder="e.g. Lunch" required></div>
+          <div><label>Amount (₹)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="250" required></div>
+          <div><label>Category</label><input id="category" list="cats" placeholder="Food" required></div>
+          <div><label>Date</label><input id="date" type="date" required></div>
+          <button class="btn" id="saveBtn">Add expense</button>
+          <button class="ghost hidden" id="cancelBtn" type="button">Cancel</button>
+        </div>
+        <datalist id="cats"><option>Food</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Health</option><option>Entertainment</option><option>Other</option></datalist>
+        <p class="err" id="expErr"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Expenses this month</h2>
+      <div id="list"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const money = n => new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR"}).format(n);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today = () => new Date().toLocaleDateString("en-CA");
+let token = localStorage.getItem("token"), mode = "login", editingId = null, expenses = [];
+
+async function api(path, opts = {}) {
+  const headers = {...(opts.headers || {})};
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(path, {...opts, headers});
+  if (res.status === 401 && token) { logout(); throw new Error("Session expired. Please log in again."); }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Please check the details you entered.");
+  return data;
+}
+
+/* ---------- auth ---------- */
+function setMode(m) {
+  mode = m;
+  $("#tabLogin").classList.toggle("on", m === "login");
+  $("#tabReg").classList.toggle("on", m === "register");
+  $("#authBtn").textContent = m === "login" ? "Log in" : "Create account";
+  $("#hint").classList.toggle("hidden", m === "login");
+  $("#authErr").textContent = "";
+}
+$("#tabLogin").onclick = () => setMode("login");
+$("#tabReg").onclick = () => setMode("register");
+
+$("#authForm").onsubmit = async e => {
+  e.preventDefault();
+  const username = $("#u").value.trim(), password = $("#p").value;
+  try {
+    if (mode === "register")
+      await api("/register", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({username, password})});
+    const d = await api("/login", {method: "POST", body: new URLSearchParams({username, password})});
+    token = d.access_token;
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", username);
+    showApp();
+  } catch (err) { $("#authErr").textContent = err.message; }
+};
+
+function logout() {
+  token = null;
+  localStorage.removeItem("token");
+  $("#app").classList.add("hidden");
+  $("#auth").classList.remove("hidden");
+  $("#p").value = "";
+}
+$("#logout").onclick = logout;
+
+/* ---------- dashboard ---------- */
+function showApp() {
+  $("#auth").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  $("#who").textContent = "Hi, " + (localStorage.getItem("user") || "there");
+  $("#month").value = today().slice(0, 7);
+  resetForm();
+  load();
+}
+
+async function load() {
+  const m = $("#month").value;
+  if (!m) return;
+  try {
+    const [all, sum] = await Promise.all([api("/expenses"), api("/summary?month=" + m)]);
+    expenses = all.filter(x => x.date.startsWith(m));
+    $("#total").textContent = money(sum.total);
+    $("#count").textContent = expenses.length;
+    $("#bars").innerHTML = sum.by_category.map(c => `
+      <div class="bar"><div class="row"><span>${esc(c.category)}</span><span>${money(c.total)}</span></div>
+      <div class="track"><div class="fill" style="width:${sum.total ? (c.total / sum.total * 100) : 0}%"></div></div></div>`).join("");
+    $("#list").innerHTML = expenses.length ? expenses.map(x => `
+      <div class="item">
+        <div class="info"><div>${esc(x.title)}</div><div class="muted"><span class="tag">${esc(x.category)}</span>${esc(x.date)}</div></div>
+        <div class="amt">${money(x.amount)}</div>
+        <button class="link" onclick="edit(${x.id})">Edit</button>
+        <button class="link del" onclick="del(${x.id})">Delete</button>
+      </div>`).join("") : `<div class="empty">No expenses this month yet.<br>Add your first one above 👆</div>`;
+  } catch (err) { $("#list").innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+$("#month").onchange = load;
+
+function resetForm() {
+  editingId = null;
+  $("#expForm").reset();
+  $("#date").value = today();
+  $("#formTitle").textContent = "Add an expense";
+  $("#saveBtn").textContent = "Add expense";
+  $("#cancelBtn").classList.add("hidden");
+  $("#expErr").textContent = "";
+}
+$("#cancelBtn").onclick = resetForm;
+
+$("#expForm").onsubmit = async e => {
+  e.preventDefault();
+  const body = JSON.stringify({
+    title: $("#title").value.trim(), amount: parseFloat($("#amount").value),
+    category: $("#category").value.trim(), date: $("#date").value
+  });
+  try {
+    await api(editingId ? "/expenses/" + editingId : "/expenses",
+      {method: editingId ? "PUT" : "POST", headers: {"Content-Type": "application/json"}, body});
+    const m = $("#date").value.slice(0, 7);
+    resetForm();
+    $("#month").value = m;
+    load();
+  } catch (err) { $("#expErr").textContent = err.message; }
+};
+
+function edit(id) {
+  const x = expenses.find(e => e.id === id);
+  if (!x) return;
+  editingId = id;
+  $("#title").value = x.title; $("#amount").value = x.amount;
+  $("#category").value = x.category; $("#date").value = x.date;
+  $("#formTitle").textContent = "Edit expense";
+  $("#saveBtn").textContent = "Save changes";
+  $("#cancelBtn").classList.remove("hidden");
+  $("#expForm").scrollIntoView({behavior: "smooth", block: "center"});
+}
+
+async function del(id) {
+  if (!confirm("Delete this expense?")) return;
+  try { await api("/expenses/" + id, {method: "DELETE"}); load(); }
+  catch (err) { alert(err.message); }
+}
+
+if (token) showApp();
+</script>
+</body>
+</html>
