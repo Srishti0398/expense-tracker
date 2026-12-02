@@ -2,3 +2,5 @@ fastapi
 uvicorn
 PyJWT
 python-multipart
+pytest 
+httpx
